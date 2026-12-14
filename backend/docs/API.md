@@ -61,24 +61,24 @@ In Swagger UI, click **Authorize** and paste the access token only. Swagger adds
 | POST | `/api/v1/ews/alert/{assessment_id}` | None | 200 |
 | POST | `/api/v1/ews/explain/{customer_id}` | None | 200 |
 | GET | `/api/v1/ews/portfolio` | None | 200 |
-| POST | `/api/v1/ews/monitoring/history/rebuild` | None | 200 |
-| GET | `/api/v1/ews/monitoring/customer/{customer_id}/trend` | None | 200 |
-| GET | `/api/v1/ews/monitoring/priority` | None | 200 |
-| GET | `/api/v1/ews/monitoring/dashboard` | None | 200 |
-| GET | `/api/v1/ews/workspace/{customer_id}` | None | 200 |
-| POST | `/api/v1/ews/workspace/{customer_id}/briefing` | None | 200 |
-| POST | `/api/v1/ews/cases` | Optional bearer (actor) | 201 |
-| GET | `/api/v1/ews/cases` | None | 200 |
-| PATCH | `/api/v1/ews/cases/{case_id}` | Optional bearer (actor) | 200 |
-| POST | `/api/v1/ews/cases/{case_id}/notes` | Optional bearer (actor) | 201 |
-| POST | `/api/v1/ews/cases/{case_id}/info-requests` | Optional bearer (actor) | 201 |
-| PATCH | `/api/v1/ews/info-requests/{activity_id}` | Optional bearer (actor) | 200 |
-| POST | `/api/v1/ews/cases/{case_id}/classification` | Optional bearer (actor) | 200 |
-| POST | `/api/v1/ews/repayments/{repayment_id}/classification` | Optional bearer (actor) | 200 |
-| DELETE | `/api/v1/ews/repayments/{repayment_id}/classification` | Optional bearer (actor) | 200 |
-| POST | `/api/v1/ews/interventions` | Optional bearer (actor) | 201 |
-| GET | `/api/v1/ews/interventions` | None | 200 |
-| PATCH | `/api/v1/ews/interventions/{iv_id}` | Optional bearer (actor) | 200 |
+| POST | `/api/v1/ews/monitoring/history/rebuild` | Access bearer token | 200 |
+| GET | `/api/v1/ews/monitoring/customer/{customer_id}/trend` | Access bearer token | 200 |
+| GET | `/api/v1/ews/monitoring/priority` | Access bearer token | 200 |
+| GET | `/api/v1/ews/monitoring/dashboard` | Access bearer token | 200 |
+| GET | `/api/v1/ews/workspace/{customer_id}` | Access bearer token | 200 |
+| POST | `/api/v1/ews/workspace/{customer_id}/briefing` | Access bearer token | 200 |
+| POST | `/api/v1/ews/cases` | Access bearer token | 201 |
+| GET | `/api/v1/ews/cases` | Access bearer token | 200 |
+| PATCH | `/api/v1/ews/cases/{case_id}` | Access bearer token | 200 |
+| POST | `/api/v1/ews/cases/{case_id}/notes` | Access bearer token | 201 |
+| POST | `/api/v1/ews/cases/{case_id}/info-requests` | Access bearer token | 201 |
+| PATCH | `/api/v1/ews/info-requests/{activity_id}` | Access bearer token | 200 |
+| POST | `/api/v1/ews/cases/{case_id}/classification` | Access bearer token | 200 |
+| POST | `/api/v1/ews/repayments/{repayment_id}/classification` | Access bearer token | 200 |
+| DELETE | `/api/v1/ews/repayments/{repayment_id}/classification` | Access bearer token | 200 |
+| POST | `/api/v1/ews/interventions` | Access bearer token | 201 |
+| GET | `/api/v1/ews/interventions` | Access bearer token | 200 |
+| PATCH | `/api/v1/ews/interventions/{iv_id}` | Access bearer token | 200 |
 | POST | `/api/v1/ews/interventions/{iv_id}/approve` | Access bearer token (not the proposer) | 200 |
 
 ## Endpoint details
@@ -665,7 +665,7 @@ LLM case briefing (Nebius) written only from the computed facts; replies contain
 
 ### POST /api/v1/ews/cases
 
-Open an investigation case. Body: `customer_id`, `owner`, `owner_role` (relationship_manager, risk_analyst, collections, credit_committee), `summary`, `actor`. 409 when a case is already open.
+Open an investigation case. Body: `customer_id`, `owner`, `owner_role` (relationship_manager, risk_analyst, collections, credit_committee), `summary`. 409 when a case is already open.
 
 ### GET /api/v1/ews/cases
 
@@ -677,23 +677,23 @@ Update `status`, `disposition` (pending, accepted, false_positive), `owner`, `ow
 
 ### POST /api/v1/ews/cases/{case_id}/notes
 
-Add an investigation note. Body: `body`, `kind` (note, decision, evidence), `actor`.
+Add an investigation note. Body: `body`, `kind` (note, decision, evidence).
 
 ### POST /api/v1/ews/cases/{case_id}/info-requests
 
-Request additional information. Body: `items` (list), `requested_from`, `due_date`, `message`, `actor`. Moves an open case to `awaiting_information`.
+Request additional information. Body: `items` (list), `requested_from`, `due_date`, `message`. Moves an open case to `awaiting_information`.
 
 ### PATCH /api/v1/ews/info-requests/{activity_id}
 
-Resolve an information request. Body: `status` (open, fulfilled, cancelled), `response`, `actor`.
+Resolve an information request. Body: `status` (open, fulfilled, cancelled), `response`.
 
 ### POST /api/v1/ews/cases/{case_id}/classification
 
-Correct the warning level. Body: `corrected_category` (Low, Medium, High, Critical, Insufficient Data, or null to clear), `reason`, `actor`. The model score is kept on record.
+Correct the warning level. Body: `corrected_category` (Low, Medium, High, Critical, Insufficient Data, or null to clear), `reason`. The model score is kept on record.
 
 ### POST /api/v1/ews/repayments/{repayment_id}/classification
 
-Classify a repayment event. Body: `classification` (processing_error, bank_holiday, data_error exclude the event from scoring; customer_delay, disputed, confirmed_miss keep it), `reason`, `case_id`, `actor`. The raw record is unchanged; the customer is reassessed and `score_before` / `score_after` returned.
+Classify a repayment event. Body: `classification` (processing_error, bank_holiday, data_error exclude the event from scoring; customer_delay, disputed, confirmed_miss keep it), `reason`, `case_id`. The raw record is unchanged; the customer is reassessed and `score_before` / `score_after` returned.
 
 ### DELETE /api/v1/ews/repayments/{repayment_id}/classification
 
@@ -701,7 +701,7 @@ Remove an event classification and reassess the customer.
 
 ### POST /api/v1/ews/interventions
 
-Accept a recommendation as an intervention. Body: `customer_id`, `scenario` (temporary_missed_instalment, repeated_repayment_delays, declining_cash_flow, increasing_exposure, sustained_high_risk, restructuring_review, insufficient_information), `case_id`, `facility_ref`, `owner`, `owner_role`, `priority`, `target_date`, `notes`, `actor`. Customer-impacting scenarios start as `pending_approval`; others as `planned`.
+Accept a recommendation as an intervention. Body: `customer_id`, `scenario` (temporary_missed_instalment, repeated_repayment_delays, declining_cash_flow, increasing_exposure, sustained_high_risk, restructuring_review, insufficient_information), `case_id`, `facility_ref`, `owner`, `owner_role`, `priority`, `target_date`, `notes`. Customer-impacting scenarios start as `pending_approval`; others as `planned`.
 
 ### GET /api/v1/ews/interventions
 

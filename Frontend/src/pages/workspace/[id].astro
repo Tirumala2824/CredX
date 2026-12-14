@@ -264,33 +264,33 @@ const { id } = Astro.params;
     });
     root.querySelectorAll<HTMLButtonElement>('[data-accept]').forEach((b) => b.addEventListener('click', () => {
       const r = W.analysis.recommendations[Number(b.dataset.accept)];
-      act(() => ewsFetch('/interventions', { method: 'POST', body: { customer_id: cid, scenario: r.scenario, case_id: W.case && W.case.status !== 'closed' ? W.case.id : null, owner: actorName(), actor: actorName() } }),
+      act(() => ewsFetch('/interventions', { method: 'POST', body: { customer_id: cid, scenario: r.scenario, case_id: W.case && W.case.status !== 'closed' ? W.case.id : null, owner: actorName() } }),
         r.requires_approval ? 'Intervention created: awaiting approval' : 'Intervention created', 'interventions');
     }));
     root.querySelector<HTMLFormElement>('#openCase')?.addEventListener('submit', (e) => {
       e.preventDefault(); const v = fd(e.target as HTMLFormElement);
-      act(() => ewsFetch('/cases', { method: 'POST', body: { customer_id: cid, owner: v.owner, owner_role: v.owner_role, summary: v.summary, actor: actorName() } }), 'Case opened');
+      act(() => ewsFetch('/cases', { method: 'POST', body: { customer_id: cid, owner: v.owner, owner_role: v.owner_role, summary: v.summary } }), 'Case opened');
     });
     root.querySelector<HTMLFormElement>('#updateCase')?.addEventListener('submit', (e) => {
       e.preventDefault(); const v = fd(e.target as HTMLFormElement);
-      act(() => ewsFetch(`/cases/${W.case.id}`, { method: 'PATCH', body: { status: v.status, disposition: v.disposition, owner: v.owner, owner_role: v.owner_role, note: v.note || null, actor: actorName() } }), 'Case updated');
+      act(() => ewsFetch(`/cases/${W.case.id}`, { method: 'PATCH', body: { status: v.status, disposition: v.disposition, owner: v.owner, owner_role: v.owner_role, note: v.note || null } }), 'Case updated');
     });
     root.querySelector<HTMLFormElement>('#correctForm')?.addEventListener('submit', (e) => {
       e.preventDefault(); const v = fd(e.target as HTMLFormElement);
-      act(() => ewsFetch(`/cases/${W.case.id}/classification`, { method: 'POST', body: { corrected_category: v.corrected_category || null, reason: v.reason, actor: actorName() } }), 'Classification saved');
+      act(() => ewsFetch(`/cases/${W.case.id}/classification`, { method: 'POST', body: { corrected_category: v.corrected_category || null, reason: v.reason } }), 'Classification saved');
     });
     root.querySelector<HTMLFormElement>('#noteForm')?.addEventListener('submit', (e) => {
       e.preventDefault(); const v = fd(e.target as HTMLFormElement);
-      act(() => ewsFetch(`/cases/${W.case.id}/notes`, { method: 'POST', body: { body: v.body, kind: v.kind, actor: actorName() } }), 'Note added');
+      act(() => ewsFetch(`/cases/${W.case.id}/notes`, { method: 'POST', body: { body: v.body, kind: v.kind } }), 'Note added');
     });
     root.querySelector<HTMLFormElement>('#infoForm')?.addEventListener('submit', (e) => {
       e.preventDefault(); const v = fd(e.target as HTMLFormElement);
       const items = v.items.split('\n').map((s) => s.trim()).filter(Boolean);
-      act(() => ewsFetch(`/cases/${W.case.id}/info-requests`, { method: 'POST', body: { items, requested_from: v.requested_from, due_date: v.due_date, actor: actorName() } }), 'Information requested');
+      act(() => ewsFetch(`/cases/${W.case.id}/info-requests`, { method: 'POST', body: { items, requested_from: v.requested_from, due_date: v.due_date } }), 'Information requested');
     });
     root.querySelectorAll<HTMLButtonElement>('[data-fulfil]').forEach((b) => b.addEventListener('click', () => {
       const resp = (root.querySelector(`[data-resp="${b.dataset.fulfil}"]`) as HTMLInputElement)?.value || '';
-      act(() => ewsFetch(`/info-requests/${b.dataset.fulfil}`, { method: 'PATCH', body: { status: 'fulfilled', response: resp, actor: actorName() } }), 'Marked received');
+      act(() => ewsFetch(`/info-requests/${b.dataset.fulfil}`, { method: 'PATCH', body: { status: 'fulfilled', response: resp } }), 'Marked received');
     }));
     root.querySelectorAll<HTMLButtonElement>('[data-classify]').forEach((b) => b.addEventListener('click', () => {
       const r = W.repayments.find((x: any) => x.id === b.dataset.classify);
@@ -307,18 +307,18 @@ const { id } = Astro.params;
         e.preventDefault(); const v = fd(e.target as HTMLFormElement);
         (e.target as HTMLFormElement).querySelector('button')!.textContent = 'Recalculating…';
         act(async () => {
-          const res = await ewsFetch(`/repayments/${r.id}/classification`, { method: 'POST', body: { classification: v.classification, reason: v.reason, case_id: W.case?.id || null, actor: actorName() } });
+          const res = await ewsFetch(`/repayments/${r.id}/classification`, { method: 'POST', body: { classification: v.classification, reason: v.reason, case_id: W.case?.id || null } });
           toast(`Risk recalculated: ${res.score_before ?? '–'} → ${res.score_after ?? '–'}`);
         }, 'Event classified', 'events');
       });
       box.scrollIntoView({ block: 'nearest' });
     }));
     root.querySelectorAll<HTMLButtonElement>('[data-unclassify]').forEach((b) => b.addEventListener('click', () =>
-      act(() => ewsFetch(`/repayments/${b.dataset.unclassify}/classification`, { method: 'DELETE', query: { actor: actorName() } }), 'Classification removed; risk recalculated', 'events')));
+      act(() => ewsFetch(`/repayments/${b.dataset.unclassify}/classification`, { method: 'DELETE' }), 'Classification removed; risk recalculated', 'events')));
     root.querySelectorAll<HTMLButtonElement>('[data-iv]').forEach((b) => b.addEventListener('click', () => {
       const text = (root.querySelector(`[data-iv-text="${b.dataset.iv}"]`) as HTMLInputElement)?.value.trim() || '';
       const to = b.dataset.to!;
-      const body: any = { status: to, actor: actorName() };
+      const body: any = { status: to };
       if (to === 'completed') body.outcome = text; else if (text) body.decision = text;
       act(() => ewsFetch(`/interventions/${b.dataset.iv}`, { method: 'PATCH', body }), `Intervention ${to}`, 'interventions');
     }));
@@ -326,7 +326,7 @@ const { id } = Astro.params;
       const id = b.dataset.ivNote || b.dataset.ivEvidence!;
       const text = (root.querySelector(`[data-iv-text="${id}"]`) as HTMLInputElement)?.value.trim();
       if (!text) { toast('Type the note or evidence first', 'err'); return; }
-      act(() => ewsFetch(`/interventions/${id}`, { method: 'PATCH', body: b.dataset.ivNote ? { notes: text, actor: actorName() } : { evidence: text, actor: actorName() } }), 'Saved', 'interventions');
+      act(() => ewsFetch(`/interventions/${id}`, { method: 'PATCH', body: b.dataset.ivNote ? { notes: text } : { evidence: text } }), 'Saved', 'interventions');
     }));
     root.querySelectorAll<HTMLButtonElement>('[data-approve]').forEach((b) => b.addEventListener('click', () => {
       const comment = (root.querySelector(`[data-approve-comment="${b.dataset.approve}"]`) as HTMLInputElement)?.value.trim() || (b.dataset.ok === '1' ? 'Approved' : 'Rejected');

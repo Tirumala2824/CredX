@@ -550,6 +550,11 @@
         ],
         "summary": "Rebuild",
         "operationId": "rebuild_api_v1_ews_monitoring_history_rebuild_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "customer_id",
@@ -597,6 +602,11 @@
         ],
         "summary": "Customer Trend",
         "operationId": "customer_trend_api_v1_ews_monitoring_customer__customer_id__trend_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "customer_id",
@@ -637,6 +647,11 @@
         ],
         "summary": "Priority Queue",
         "operationId": "priority_queue_api_v1_ews_monitoring_priority_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "sort",
@@ -838,6 +853,11 @@
         ],
         "summary": "Workspace",
         "operationId": "workspace_api_v1_ews_workspace__customer_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "customer_id",
@@ -879,6 +899,11 @@
         "summary": "Case Briefing",
         "description": "LLM case briefing grounded in the computed facts (numbers verified; template fallback).",
         "operationId": "case_briefing_api_v1_ews_workspace__customer_id__briefing_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "customer_id",
@@ -961,6 +986,11 @@
         ],
         "summary": "List Cases",
         "operationId": "list_cases_api_v1_ews_cases_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "status",
@@ -1367,22 +1397,6 @@
               "type": "string",
               "title": "Repayment Id"
             }
-          },
-          {
-            "name": "actor",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Actor"
-            }
           }
         ],
         "responses": {
@@ -1456,6 +1470,11 @@
         ],
         "summary": "List Interventions",
         "operationId": "list_interventions_api_v1_ews_interventions_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "status",
@@ -1658,6 +1677,11 @@
         ],
         "summary": "Dashboard",
         "operationId": "dashboard_api_v1_ews_monitoring_dashboard_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "product",
@@ -1920,18 +1944,6 @@
       },
       "CaseCreate": {
         "properties": {
-          "actor": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 128
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Actor"
-          },
           "customer_id": {
             "type": "string",
             "maxLength": 64,
@@ -1965,18 +1977,6 @@
       },
       "CaseUpdate": {
         "properties": {
-          "actor": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 128
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Actor"
-          },
           "status": {
             "anyOf": [
               {
@@ -2041,18 +2041,6 @@
       },
       "CategoryCorrection": {
         "properties": {
-          "actor": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 128
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Actor"
-          },
           "corrected_category": {
             "anyOf": [
               {
@@ -2198,18 +2186,6 @@
       },
       "EventClassificationCreate": {
         "properties": {
-          "actor": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 128
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Actor"
-          },
           "classification": {
             "type": "string",
             "title": "Classification"
@@ -2319,18 +2295,6 @@
       },
       "InfoRequestCreate": {
         "properties": {
-          "actor": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 128
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Actor"
-          },
           "items": {
             "items": {
               "type": "string"
@@ -2368,18 +2332,6 @@
       },
       "InfoRequestUpdate": {
         "properties": {
-          "actor": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 128
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Actor"
-          },
           "status": {
             "type": "string",
             "title": "Status",
@@ -2398,18 +2350,6 @@
       },
       "InterventionCreate": {
         "properties": {
-          "actor": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 128
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Actor"
-          },
           "customer_id": {
             "type": "string",
             "maxLength": 64,
@@ -2494,18 +2434,6 @@
       },
       "InterventionUpdate": {
         "properties": {
-          "actor": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 128
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Actor"
-          },
           "status": {
             "anyOf": [
               {
@@ -2701,18 +2629,6 @@
       },
       "NoteCreate": {
         "properties": {
-          "actor": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 128
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Actor"
-          },
           "body": {
             "type": "string",
             "maxLength": 4000,
