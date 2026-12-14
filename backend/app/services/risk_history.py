@@ -275,6 +275,8 @@ def rebuild_history(db: Session, customer_ids: list[str] | None = None, periods:
     db.execute(delete(RiskSnapshot).where(RiskSnapshot.customer_id.in_(list(ids.values()))))
     db.add_all(rows)
     db.commit()
+    from app.services.portfolio_view import refresh_tier_summary
+    refresh_tier_summary(db)
     return {"periods": [e.strftime("%Y-%m") for e in ends], "snapshots": len(rows)}
 
 

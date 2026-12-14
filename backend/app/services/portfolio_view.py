@@ -5,6 +5,7 @@ queue and the investigation workspace so all three agree."""
 from __future__ import annotations
 
 import json
+import time
 from dataclasses import dataclass
 from datetime import date
 
@@ -12,9 +13,21 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models.ews import Customer, CustomerExposure, LoanFacility
-from app.models.monitoring import EventClassification, Intervention, InvestigationCase
+from app.models.monitoring import (
+    EventClassification,
+    Intervention,
+    InvestigationCase,
+    PortfolioTierSummary,
+    RiskSnapshot,
+)
 from app.services.correlation import correlate
-from app.services.prioritisation import assign_tiers, prioritise
+from app.services.prioritisation import (
+    apply_tier_summary,
+    assign_tiers,
+    compute_tier_summary,
+    exposure_at_default,
+    prioritise,
+)
 from app.services.recommendations import recommend
 from app.services.risk_history import analyse_trend, load_history
 
@@ -72,15 +85,140 @@ def facilities_for(db: Session, internal_ids: list[str]) -> dict[str, list[dict]
     return out
 
 
-def products_for(db: Session) -> dict[str, set[str]]:
+def products_for(db: Session, internal_ids: list[str] | None = None) -> dict[str, set[str]]:
     out: dict[str, set[str]] = {}
-    for cid, p in db.execute(select(LoanFacility.customer_id, LoanFacility.product_type)).all():
+    if internal_ids is not None and not internal_ids:
+        return out
+    loan_q = select(LoanFacility.customer_id, LoanFacility.product_type).distinct()
+    exp_q = select(CustomerExposure.customer_id, CustomerExposure.facility_type).distinct()
+    if internal_ids is not None:
+        loan_q = loan_q.where(LoanFacility.customer_id.in_(internal_ids))
+        exp_q = exp_q.where(CustomerExposure.customer_id.in_(internal_ids))
+    for cid, p in db.execute(loan_q).all():
         if p:
             out.setdefault(cid, set()).add(p)
-    for cid, p in db.execute(select(CustomerExposure.customer_id, CustomerExposure.facility_type)).all():
+    for cid, p in db.execute(exp_q).all():
         if p:
             out.setdefault(cid, set()).add(p)
     return out
+
+
+def refresh_tier_summary(db: Session) -> dict:
+    """Recompute and persist the portfolio-wide tier summary from latest snapshots and facilities."""
+    latest_sq = (
+        select(RiskSnapshot.customer_id, func.max(RiskSnapshot.period).label("max_period"))
+        .group_by(RiskSnapshot.customer_id)
+        .subquery()
+    )
+    latest_snaps = db.execute(
+        select(RiskSnapshot.customer_id, RiskSnapshot.metrics)
+        .join(
+            latest_sq,
+            (RiskSnapshot.customer_id == latest_sq.c.customer_id)
+            & (RiskSnapshot.period == latest_sq.c.max_period),
+        )
+        .join(Customer, Customer.id == RiskSnapshot.customer_id)
+    ).all()
+
+    priorities: list[dict] = []
+    if latest_snaps:
+        ids = [cid for cid, _ in latest_snaps]
+        facilities = facilities_for(db, ids)
+        for cid, raw_metrics in latest_snaps:
+            metrics = json.loads(raw_metrics or "{}")
+            det = metrics.get("deterioration") or {}
+            p = det.get("p")
+            exp = exposure_at_default(metrics, facilities.get(cid, []))
+            priorities.append({
+                "expected_loss": round((p or 0) * exp["ead"], 2),
+                "exposure": exp,
+            })
+
+    summary_data = compute_tier_summary(priorities)
+    row = db.get(PortfolioTierSummary, 1)
+    if row is None:
+        row = PortfolioTierSummary(id=1)
+        db.add(row)
+    row.cluster_centers = json.dumps(summary_data["cluster_centers"])
+    row.max_log_el = summary_data["max_log_el"]
+    row.median_ead = summary_data["median_ead"]
+    row.customer_count = summary_data["customer_count"]
+    row.stale = 0
+    row.computed_at = int(time.time())
+    db.commit()
+    return summary_data
+
+
+def mark_tier_summary_stale(db: Session) -> None:
+    """Flag the persisted portfolio tier summary as stale so the next read rebuilds it."""
+    row = db.get(PortfolioTierSummary, 1)
+    if row is not None:
+        row.stale = 1
+
+
+def get_tier_summary(db: Session) -> dict:
+    """Return the persisted portfolio tier summary, lazily rebuilding if missing or stale."""
+    row = db.get(PortfolioTierSummary, 1)
+    if row is None or row.stale:
+        return refresh_tier_summary(db)
+    return {
+        "cluster_centers": json.loads(row.cluster_centers or "[]"),
+        "max_log_el": row.max_log_el,
+        "median_ead": row.median_ead,
+        "customer_count": row.customer_count,
+    }
+
+
+def customer_row(db: Session, cust: Customer, case: InvestigationCase | None = None) -> dict | None:
+    """Scoped single-customer equivalent of portfolio_rows using the persisted tier summary."""
+    hist = load_history(db, [cust.id]).get(cust.id)
+    if not hist:
+        return None
+    facilities = facilities_for(db, [cust.id]).get(cust.id, [])
+    products = sorted(products_for(db, [cust.id]).get(cust.id, set()))
+    if case is None:
+        for c_row in db.execute(
+            select(InvestigationCase)
+            .where(InvestigationCase.customer_id == cust.id)
+            .order_by(InvestigationCase.created_at)
+        ).scalars():
+            if c_row.status in OPEN_CASE_STATUSES or case is None:
+                case = c_row
+    ivs = db.execute(
+        select(Intervention).where(
+            Intervention.customer_id == cust.id,
+            Intervention.status.in_(OPEN_INTERVENTION_STATUSES),
+        )
+    ).scalars().all()
+    excluded_count = db.execute(
+        select(func.count())
+        .select_from(EventClassification)
+        .where(
+            EventClassification.excluded_from_scoring == 1,
+            EventClassification.customer_id == cust.id,
+        )
+    ).scalar() or 0
+
+    a = analyse_customer(hist, facilities, case, excluded_count)
+    apply_tier_summary(a["priority"], get_tier_summary(db))
+    a["recommendations"] = recommend(hist, a["trend"], a["correlation"], a["priority"], a.pop("_excluded", 0))
+    today = date.today().isoformat()
+    return {
+        "history": hist,
+        "customer_id": cust.customer_id,
+        "internal_id": cust.id,
+        "customer_type": cust.customer_type,
+        "segment": segment_of(cust),
+        "portfolio": cust.portfolio_segment or "unassigned",
+        "products": products,
+        **a,
+        "case": {
+            "id": case.id, "reference": case.reference, "status": case.status, "owner": case.owner,
+            "disposition": case.disposition, "corrected_category": case.corrected_category,
+        } if case else None,
+        "open_interventions": len(ivs),
+        "overdue_interventions": sum(1 for i in ivs if i.target_date and i.target_date < today),
+    }
 
 
 def analyse_customer(history: list[dict], facilities: list[dict], case: InvestigationCase | None,

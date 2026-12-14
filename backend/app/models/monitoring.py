@@ -150,3 +150,19 @@ class CaseActivity(Base):
     meta: Mapped[str] = mapped_column(Text, default="{}")
     status: Mapped[str | None] = mapped_column(String(32), nullable=True)  # info requests: open|fulfilled
     created_at: Mapped[int] = mapped_column(default=_now)
+
+
+class PortfolioTierSummary(Base):
+    """Persisted portfolio-wide tier parameters (1-D KMeans cluster centers on
+    log1p(expected_loss), max log expected loss, and median EAD) so single-customer
+    reads can assign P1-P4 tiers and quadrants in O(1) without rescanning the portfolio."""
+
+    __tablename__ = "portfolio_tier_summaries"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, default=1)
+    cluster_centers: Mapped[str] = mapped_column(Text, default="[]")  # JSON list of floats, descending
+    max_log_el: Mapped[float] = mapped_column(Float, default=1e-9)
+    median_ead: Mapped[float] = mapped_column(Float, default=0.0)
+    customer_count: Mapped[int] = mapped_column(Integer, default=0)
+    stale: Mapped[int] = mapped_column(Integer, default=0)
+    computed_at: Mapped[int] = mapped_column(Integer, default=_now)

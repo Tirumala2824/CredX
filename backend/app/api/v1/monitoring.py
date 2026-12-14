@@ -34,11 +34,13 @@ from app.schemas.monitoring import (
     NoteCreate,
 )
 from app.services.auth import authenticate_access
+from app.services.correlation import correlate
 from app.services.portfolio_view import (
     OPEN_CASE_STATUSES,
     OPEN_INTERVENTION_STATUSES,
     Filters,
     compact,
+    customer_row,
     facilities_for,
     portfolio_rows,
     products_for,
@@ -156,8 +158,8 @@ def _open_case(db: Session, cust: Customer) -> InvestigationCase | None:
 
 
 def _analysis(db: Session, cust: Customer, case: InvestigationCase | None = None) -> dict | None:
-    """Tiers are portfolio-relative, so the customer is analysed within the portfolio."""
-    return next((r for r in portfolio_rows(db) if r["internal_id"] == cust.id), None)
+    """Analyse one customer using the persisted portfolio tier summary."""
+    return customer_row(db, cust, case)
 
 
 def _filters(product, segment, portfolio, period) -> Filters:
@@ -175,10 +177,12 @@ def rebuild(customer_id: str | None = Query(default=None), db: Session = Depends
 @router.get("/monitoring/customer/{customer_id}/trend")
 def customer_trend(customer_id: str, db: Session = Depends(get_db)):
     cust = _customer(db, customer_id)
-    a = _analysis(db, cust)
-    if not a:
+    history = load_history(db, [cust.id]).get(cust.id)
+    if not history:
         raise HTTPException(status_code=404, detail="No risk history for this customer; run an assessment")
-    return {"customer_id": customer_id, "trend": a["trend"], "correlation": a["correlation"], "history": a["history"]}
+    trend = analyse_trend(history)
+    correlation = correlate(history, trend)
+    return {"customer_id": customer_id, "trend": trend, "correlation": correlation, "history": history}
 
 
 # ── Prioritisation ───────────────────────────────────────────────────────
@@ -306,7 +310,7 @@ def workspace(customer_id: str, db: Session = Depends(get_db)):
         "customer": {
             "customer_id": cust.customer_id, "customer_type": cust.customer_type,
             "employment_category": cust.employment_category, "portfolio": cust.portfolio_segment,
-            "segment": segment_of(cust), "products": sorted(products_for(db).get(cust.id, set())),
+            "segment": segment_of(cust), "products": sorted(products_for(db, internal_ids=[cust.id]).get(cust.id, set())),
         },
         "facilities": facilities_for(db, [cust.id]).get(cust.id, []),
         "loans": [{"loan_id": l.loan_id, "product_type": l.product_type, "sanctioned_amount": l.sanctioned_amount,

@@ -88,25 +88,52 @@ QUADRANTS = {
 TIER_LABELS = ["Immediate", "This week", "This month", "Routine"]
 
 
+def compute_tier_summary(priorities: list[dict]) -> dict:
+    """Compute portfolio-wide natural-break tier parameters from customer priority dicts."""
+    if not priorities:
+        return {"cluster_centers": [], "max_log_el": 1e-9, "median_ead": 0.0, "customer_count": 0}
+    el = np.array([np.log1p(x["expected_loss"]) for x in priorities], dtype=float)
+    k = min(4, len(set(np.round(el, 6))))
+    if k > 1:
+        from sklearn.cluster import KMeans
+        km = KMeans(n_clusters=k, n_init=10, random_state=0).fit(el.reshape(-1, 1))
+        centers = sorted((float(c) for c in km.cluster_centers_.ravel()), reverse=True)
+    else:
+        centers = [float(el[0])]
+    median_ead = float(np.median([x["exposure"]["ead"] for x in priorities]))
+    max_el = float(max(el.max(), 1e-9))
+    return {
+        "cluster_centers": centers,
+        "max_log_el": max_el,
+        "median_ead": median_ead,
+        "customer_count": len(priorities),
+    }
+
+
+def apply_tier_summary(priority: dict, summary: dict) -> dict:
+    """Assign tier, tier_label, priority_score, quadrant, and components.median_ead
+    to one customer's priority dict using a precomputed portfolio tier summary."""
+    e = float(np.log1p(priority["expected_loss"]))
+    centers = summary.get("cluster_centers") or []
+    if len(centers) > 1:
+        lab = int(np.argmin([abs(e - c) for c in centers]))
+    else:
+        lab = 0
+    max_el = max(float(summary.get("max_log_el") or 1e-9), 1e-9)
+    median_ead = float(summary.get("median_ead") or 0.0)
+    priority["tier"], priority["tier_label"] = f"P{lab + 1}", TIER_LABELS[lab]
+    priority["priority_score"] = round(100 * e / max_el, 1)
+    high_p = priority["probability_lift"] is not None and priority["probability_lift"] > 1
+    key, label, desc = QUADRANTS[(high_p, priority["exposure"]["ead"] > median_ead)]
+    priority["quadrant"] = {"key": key, "label": label, "description": desc}
+    priority["components"] = {"median_ead": round(median_ead, 2)}
+    return priority
+
+
 def assign_tiers(priorities: list[dict]) -> None:
     """Natural breaks of log(expected loss) across the portfolio -> P1..P4 (highest = P1)."""
     if not priorities:
         return
-    el = np.array([np.log1p(x["expected_loss"]) for x in priorities])
-    k = min(4, len(set(np.round(el, 6))))
-    labels = np.zeros(len(el), dtype=int)
-    if k > 1:
-        from sklearn.cluster import KMeans
-        km = KMeans(n_clusters=k, n_init=10, random_state=0).fit(el.reshape(-1, 1))
-        order = np.argsort(-km.cluster_centers_.ravel())
-        rank = {c: r for r, c in enumerate(order)}
-        labels = np.array([rank[c] for c in km.labels_])
-    median_ead = float(np.median([x["exposure"]["ead"] for x in priorities]))
-    max_el = max(el.max(), 1e-9)
-    for x, lab, e in zip(priorities, labels, el):
-        x["tier"], x["tier_label"] = f"P{lab + 1}", TIER_LABELS[lab]
-        x["priority_score"] = round(100 * e / max_el, 1)
-        high_p = x["probability_lift"] is not None and x["probability_lift"] > 1
-        key, label, desc = QUADRANTS[(high_p, x["exposure"]["ead"] > median_ead)]
-        x["quadrant"] = {"key": key, "label": label, "description": desc}
-        x["components"] = {"median_ead": round(median_ead, 2)}
+    summary = compute_tier_summary(priorities)
+    for x in priorities:
+        apply_tier_summary(x, summary)
