@@ -14,13 +14,14 @@ from datetime import date, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.api.dependencies import get_current_user
 from app.db.session import get_db
 from app.models.ews import AlertClassification, Customer, LoanFacility, RepaymentRecord, WarningAssessment
 from app.models.monitoring import CaseActivity, EventClassification, Intervention, InvestigationCase, RiskSnapshot
+from app.models.user import User
 from app.schemas.monitoring import (
     ApprovalDecision,
     CaseCreate,
@@ -33,7 +34,6 @@ from app.schemas.monitoring import (
     InterventionUpdate,
     NoteCreate,
 )
-from app.services.auth import authenticate_access
 from app.services.portfolio_view import (
     OPEN_CASE_STATUSES,
     OPEN_INTERVENTION_STATUSES,
@@ -49,9 +49,8 @@ from app.services.recommendations import PLAYBOOK, SCENARIO_LABELS
 from app.services.risk_history import analyse_trend, load_history, rebuild_history
 from app.services.scoring import EXCLUDING_CLASSIFICATIONS, INSUFFICIENT_DATA
 
-router = APIRouter(prefix="/ews", tags=["ews-monitoring"])
-bearer = HTTPBearer(auto_error=False)
-Credentials = Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)]
+router = APIRouter(prefix="/ews", tags=["ews-monitoring"], dependencies=[Depends(get_current_user)])
+CurrentUser = Annotated[User, Depends(get_current_user)]
 
 LEVELS = ["Critical", "High", "Medium", "Low", INSUFFICIENT_DATA]
 ELEVATED = {"High", "Critical"}
@@ -73,15 +72,9 @@ TRANSITIONS = {
 # ── helpers ──────────────────────────────────────────────────────────────
 
 
-def _actor(request: Request, db: Session, credentials, fallback: str | None) -> str:
-    """The signed-in user's name when a valid token is sent, else the stated actor."""
-    if credentials and credentials.credentials:
-        try:
-            user = authenticate_access(db, request.app.state.settings, credentials.credentials)
-            return user.full_name or user.email
-        except HTTPException:
-            pass
-    return (fallback or "").strip() or "analyst"
+def _actor_for(user: User) -> str:
+    """Derive the audit actor strictly from the authenticated user."""
+    return (user.full_name or "").strip() or user.email
 
 
 def _customer(db: Session, customer_id: str) -> Customer:
@@ -347,12 +340,12 @@ def case_briefing(customer_id: str, request: Request, db: Session = Depends(get_
 
 
 @router.post("/cases", status_code=201)
-def open_case(body: CaseCreate, request: Request, credentials: Credentials, db: Session = Depends(get_db)):
+def open_case(body: CaseCreate, current_user: CurrentUser, db: Session = Depends(get_db)):
     cust = _customer(db, body.customer_id)
     existing = _open_case(db, cust)
     if existing:
         raise HTTPException(status_code=409, detail=f"Case {existing.reference} is already open for this customer")
-    actor = _actor(request, db, credentials, body.actor)
+    actor = _actor_for(current_user)
     a = _analysis(db, cust)
     prio = a["priority"] if a else {}
     case = InvestigationCase(
@@ -390,10 +383,10 @@ def _get_case(db: Session, case_id: str) -> InvestigationCase:
 
 
 @router.patch("/cases/{case_id}")
-def update_case(case_id: str, body: CaseUpdate, request: Request, credentials: Credentials,
+def update_case(case_id: str, body: CaseUpdate, current_user: CurrentUser,
                 db: Session = Depends(get_db)):
     case = _get_case(db, case_id)
-    actor = _actor(request, db, credentials, body.actor)
+    actor = _actor_for(current_user)
     changes = []
     if body.status and body.status != case.status:
         if body.status == "closed" and not (body.note or "").strip():
@@ -427,19 +420,19 @@ def update_case(case_id: str, body: CaseUpdate, request: Request, credentials: C
 
 
 @router.post("/cases/{case_id}/notes", status_code=201)
-def add_note(case_id: str, body: NoteCreate, request: Request, credentials: Credentials, db: Session = Depends(get_db)):
+def add_note(case_id: str, body: NoteCreate, current_user: CurrentUser, db: Session = Depends(get_db)):
     case = _get_case(db, case_id)
-    a = _log(db, case.customer_id, body.kind, body.body, _actor(request, db, credentials, body.actor), case.id)
+    a = _log(db, case.customer_id, body.kind, body.body, _actor_for(current_user), case.id)
     case.updated_at = int(time.time())
     db.commit()
     return _activity_out(a)
 
 
 @router.post("/cases/{case_id}/info-requests", status_code=201)
-def request_info(case_id: str, body: InfoRequestCreate, request: Request, credentials: Credentials,
+def request_info(case_id: str, body: InfoRequestCreate, current_user: CurrentUser,
                  db: Session = Depends(get_db)):
     case = _get_case(db, case_id)
-    actor = _actor(request, db, credentials, body.actor)
+    actor = _actor_for(current_user)
     a = _log(db, case.customer_id, "info_request",
              body.message or "Requested: " + "; ".join(body.items), actor, case.id,
              meta={"items": body.items, "requested_from": body.requested_from, "due_date": body.due_date},
@@ -454,12 +447,12 @@ def request_info(case_id: str, body: InfoRequestCreate, request: Request, creden
 
 
 @router.patch("/info-requests/{activity_id}")
-def update_info_request(activity_id: str, body: InfoRequestUpdate, request: Request, credentials: Credentials,
+def update_info_request(activity_id: str, body: InfoRequestUpdate, current_user: CurrentUser,
                         db: Session = Depends(get_db)):
     a = db.get(CaseActivity, activity_id)
     if not a or a.kind != "info_request":
         raise HTTPException(status_code=404, detail="Information request not found")
-    actor = _actor(request, db, credentials, body.actor)
+    actor = _actor_for(current_user)
     meta = json.loads(a.meta or "{}")
     meta.update({"response": body.response, "resolved_by": actor, "resolved_at": int(time.time())})
     a.meta, a.status = json.dumps(meta), body.status
@@ -470,13 +463,13 @@ def update_info_request(activity_id: str, body: InfoRequestUpdate, request: Requ
 
 
 @router.post("/cases/{case_id}/classification")
-def correct_category(case_id: str, body: CategoryCorrection, request: Request, credentials: Credentials,
+def correct_category(case_id: str, body: CategoryCorrection, current_user: CurrentUser,
                      db: Session = Depends(get_db)):
     """Analyst correction of the warning level. The model score and its evidence stay
     on record; the corrected level is what the queue and dashboard show while the
     case is open."""
     case = _get_case(db, case_id)
-    actor = _actor(request, db, credentials, body.actor)
+    actor = _actor_for(current_user)
     before = case.corrected_category
     case.corrected_category, case.correction_reason = body.corrected_category, body.reason
     case.updated_at = int(time.time())
@@ -507,14 +500,14 @@ def _latest_score(db: Session, cust: Customer) -> float | None:
 
 
 @router.post("/repayments/{repayment_id}/classification")
-def classify_event(repayment_id: str, body: EventClassificationCreate, request: Request, credentials: Credentials,
+def classify_event(repayment_id: str, body: EventClassificationCreate, current_user: CurrentUser,
                    db: Session = Depends(get_db)):
     rec = db.get(RepaymentRecord, repayment_id)
     if not rec:
         raise HTTPException(status_code=404, detail="Repayment record not found")
     loan = db.get(LoanFacility, rec.loan_id)
     cust = db.get(Customer, loan.customer_id)
-    actor = _actor(request, db, credentials, body.actor)
+    actor = _actor_for(current_user)
     before = _latest_score(db, cust)
 
     ec = db.execute(select(EventClassification).where(EventClassification.repayment_id == rec.id)).scalar_one_or_none()
@@ -549,13 +542,13 @@ def classify_event(repayment_id: str, body: EventClassificationCreate, request: 
 
 
 @router.delete("/repayments/{repayment_id}/classification")
-def remove_event_classification(repayment_id: str, request: Request, credentials: Credentials,
-                                actor: str | None = None, db: Session = Depends(get_db)):
+def remove_event_classification(repayment_id: str, current_user: CurrentUser,
+                                db: Session = Depends(get_db)):
     ec = db.execute(select(EventClassification).where(EventClassification.repayment_id == repayment_id)).scalar_one_or_none()
     if not ec:
         raise HTTPException(status_code=404, detail="No classification on this event")
     cust = db.get(Customer, ec.customer_id)
-    who = _actor(request, db, credentials, actor)
+    who = _actor_for(current_user)
     before = _latest_score(db, cust)
     db.delete(ec)
     db.commit()
@@ -571,10 +564,10 @@ def remove_event_classification(repayment_id: str, request: Request, credentials
 
 
 @router.post("/interventions", status_code=201)
-def create_intervention(body: InterventionCreate, request: Request, credentials: Credentials,
+def create_intervention(body: InterventionCreate, current_user: CurrentUser,
                         db: Session = Depends(get_db)):
     cust = _customer(db, body.customer_id)
-    actor = _actor(request, db, credentials, body.actor)
+    actor = _actor_for(current_user)
     case = db.get(InvestigationCase, body.case_id) if body.case_id else _open_case(db, cust)
     analysis = _analysis(db, cust, case)
     rec = next((r for r in (analysis or {}).get("recommendations", []) if r["scenario"] == body.scenario), None)
@@ -661,10 +654,10 @@ def _get_iv(db: Session, iv_id: str) -> Intervention:
 
 
 @router.patch("/interventions/{iv_id}")
-def update_intervention(iv_id: str, body: InterventionUpdate, request: Request, credentials: Credentials,
+def update_intervention(iv_id: str, body: InterventionUpdate, current_user: CurrentUser,
                         db: Session = Depends(get_db)):
     iv = _get_iv(db, iv_id)
-    actor = _actor(request, db, credentials, body.actor)
+    actor = _actor_for(current_user)
     logs = []
     if body.status and body.status != iv.status:
         if body.status not in TRANSITIONS[iv.status]:
@@ -705,18 +698,15 @@ def update_intervention(iv_id: str, body: InterventionUpdate, request: Request, 
 
 
 @router.post("/interventions/{iv_id}/approve")
-def approve_intervention(iv_id: str, body: ApprovalDecision, request: Request, credentials: Credentials,
+def approve_intervention(iv_id: str, body: ApprovalDecision, current_user: CurrentUser,
                          db: Session = Depends(get_db)):
     """Authorised approval for customer-impacting actions: needs a signed-in user who
     is not the person who proposed the intervention (four-eyes)."""
-    if not credentials or not credentials.credentials:
-        raise HTTPException(status_code=401, detail="Sign in to approve customer-impacting actions")
-    user = authenticate_access(db, request.app.state.settings, credentials.credentials)
-    approver = user.full_name or user.email
+    approver = _actor_for(current_user)
     iv = _get_iv(db, iv_id)
     if iv.status != "pending_approval":
         raise HTTPException(status_code=409, detail=f"Intervention is {iv.status}, not awaiting approval")
-    if approver.strip().lower() in {iv.created_by.strip().lower(), user.email.lower()}:
+    if iv.created_by.strip().lower() in {approver.strip().lower(), current_user.email.strip().lower()}:
         raise HTTPException(status_code=403, detail="The proposer cannot approve their own intervention")
     iv.status = "approved" if body.approve else "cancelled"
     iv.approved_by, iv.approved_at = approver, int(time.time())

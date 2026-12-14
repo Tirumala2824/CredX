@@ -15,8 +15,6 @@ PRIORITIES = ["P1", "P2", "P3", "P4"]
 class _Body(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    actor: str | None = Field(default=None, max_length=128)
-
 
 def _one_of(allowed: list[str], v: str | None, name: str) -> str | None:
     if v is not None and v not in allowed:
