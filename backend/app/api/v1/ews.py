@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, Upl
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.api.dependencies import get_current_user
 from app.db.session import get_db
 from app.models.ews import (
     AlertClassification,
@@ -22,6 +23,7 @@ from app.models.ews import (
     RepaymentRecord,
     WarningAssessment,
 )
+from app.models.user import User
 from app.schemas.ews import (
     AlertCreate,
     AlertOut,
@@ -41,7 +43,7 @@ from app.services.risk_history import rebuild_history
 from app.services.scoring import INSUFFICIENT_DATA, load_frames, score_frames
 
 logger = logging.getLogger(__name__)
-router = APIRouter(prefix="/ews", tags=["ews"])
+router = APIRouter(prefix="/ews", tags=["ews"], dependencies=[Depends(get_current_user)])
 
 REQUIRED_COLUMNS: dict[str, set[str]] = {
     "customers": {"customer_id", "customer_type"},
@@ -425,7 +427,12 @@ def get_customer_detail(customer_id: str, db: Session = Depends(get_db)):
 
 
 @router.post("/alert/{assessment_id}", response_model=AlertOut)
-def classify_alert(assessment_id: str, body: AlertCreate, db: Session = Depends(get_db)):
+def classify_alert(
+    assessment_id: str,
+    body: AlertCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
     assessment = db.execute(
         select(WarningAssessment).where(WarningAssessment.id == assessment_id)
     ).scalar_one_or_none()
@@ -438,7 +445,7 @@ def classify_alert(assessment_id: str, body: AlertCreate, db: Session = Depends(
         assessment_id=assessment.id,
         decision=body.decision,
         reason=body.reason,
-        analyst_id=body.analyst_id,
+        analyst_id=current_user.id,
         original_score=assessment.warning_score,
         original_category=assessment.risk_category,
         preserved_evidence=json.dumps({

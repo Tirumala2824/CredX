@@ -60,6 +60,8 @@ import OfficerProfileHeader from "../components/dashboard/OfficerProfileHeader.a
 </Layout>
 
 <script>
+  import { ewsFetch } from '../lib/ews';
+
   const COLUMN_HINTS = {
     customers: 'Required: customer_id, customer_type. Optional: employment_category, portfolio_segment',
     loans: 'Required: customer_id, loan_id, product_type, sanctioned_amount, outstanding_balance',
@@ -115,13 +117,13 @@ import OfficerProfileHeader from "../components/dashboard/OfficerProfileHeader.a
     formData.append('file', selectedFile);
 
     try {
-      const res = await fetch(`/api/v1/ews/upload?data_type=${typeSelect.value}`, {
+      const data = await ewsFetch('/upload', {
         method: 'POST',
+        query: { data_type: typeSelect.value },
         body: formData,
       });
-      const data = await res.json();
 
-      if (res.ok && data.status === 'success') {
+      if (data.status === 'success') {
         resultEl.innerHTML = `
           <div class="upload-result success">
             <strong style="color:#22C55E">✓ Upload Successful</strong>
@@ -141,7 +143,7 @@ import OfficerProfileHeader from "../components/dashboard/OfficerProfileHeader.a
     } catch (err) {
       resultEl.innerHTML = `
         <div class="upload-result error">
-          <strong style="color:#EF4444">✗ Connection Error</strong>
+          <strong style="color:#EF4444">✗ Upload Failed</strong>
           <p style="margin-top:0.5rem;font-size:0.8125rem;color:var(--text-secondary)">${err.message}</p>
         </div>`;
     }
@@ -362,8 +364,7 @@ CUST010,8,95000,66000,2026-08-31`;
     const file = new File([blob], filename, { type: 'text/csv' });
     const formData = new FormData();
     formData.append('file', file);
-    const res = await fetch(`/api/v1/ews/upload?data_type=${dataType}`, { method: 'POST', body: formData });
-    return res.json();
+    return ewsFetch('/upload', { method: 'POST', query: { data_type: dataType }, body: formData });
   }
 
   document.getElementById('loadSampleBtn').addEventListener('click', async () => {

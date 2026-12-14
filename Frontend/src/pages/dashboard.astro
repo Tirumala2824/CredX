@@ -65,7 +65,8 @@ import ScoreMethodology from "../components/dashboard/ScoreMethodology.astro";
 </Layout>
 
 <script>
-  const API = '/api/v1/ews';
+  import { ewsFetch } from '../lib/ews';
+
   let cachedData: any = null;
   let activeFilter = 'ALL';
   let searchQuery = '';
@@ -90,9 +91,7 @@ import ScoreMethodology from "../components/dashboard/ScoreMethodology.astro";
     if (!container) return;
 
     try {
-      const res = await fetch(`${API}/portfolio`);
-      if (!res.ok) throw new Error(`HTTP error ${res.status}`);
-      const data = await res.json();
+      const data = await ewsFetch('/portfolio');
       cachedData = data;
       renderDashboard(data, container);
     } catch (err: any) {
@@ -448,9 +447,7 @@ import ScoreMethodology from "../components/dashboard/ScoreMethodology.astro";
     assessBtnText.textContent = 'Processing AI Matrix…';
 
     try {
-      const res = await fetch(`${API}/assess`, { method: 'POST' });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
+      const data = await ewsFetch('/assess', { method: 'POST' });
       assessBtnText.textContent = `✓ ${data.total_assessed} Evaluated!`;
       setTimeout(() => loadDashboard(), 600);
     } catch (err) {

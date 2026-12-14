@@ -9,7 +9,7 @@ const { id } = Astro.params;
 <Layout title={`CredX — Customer Risk Dossier ${id}`}>
   <div class="dash-layout">
     <DashboardNav active="watchlist" />
-    <main class="dash-main">
+    <main class="dash-main" data-customer={id}>
       <div id="customerContent">
         <div class="loading">
           <div class="pulse-dot" style="margin: 0 auto 1rem; width: 14px; height: 14px;"></div>
@@ -21,16 +21,15 @@ const { id } = Astro.params;
   </div>
 </Layout>
 
-<script define:vars={{ id }}>
-  const API = '/api/v1/ews';
-  const customerId = id;
+<script>
+  import { ewsFetch } from '../../lib/ews';
+
+  const customerId = (document.querySelector('main') as HTMLElement).dataset.customer!;
 
   async function loadCustomer() {
     const container = document.getElementById('customerContent');
     try {
-      const res = await fetch(`${API}/customer/${customerId}`);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
+      const data = await ewsFetch(`/customer/${encodeURIComponent(customerId)}`);
       renderCustomer(data, container);
     } catch (err) {
       container.innerHTML = `
@@ -738,9 +737,7 @@ const { id } = Astro.params;
           </div>`;
 
         try {
-          const res = await fetch(`${API}/explain/${cid}`, { method: 'POST' });
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          const result = await res.json();
+          const result = await ewsFetch(`/explain/${encodeURIComponent(cid)}`, { method: 'POST' });
 
           let html = result.data_status === 'insufficient'
             ? `<span class="badge badge-insufficient" style="margin-bottom:0.6rem;display:inline-block;">Unknown risk: thin file</span>` : '';
@@ -815,19 +812,13 @@ const { id } = Astro.params;
         submitBtn.innerHTML = `<span>⏳ Committing…</span>`;
 
         try {
-          const res = await fetch(`${API}/alert/${aId}`, {
+          await ewsFetch(`/alert/${encodeURIComponent(aId)}`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
+            body: {
               decision: selectedDecision,
               reason: reason || `Officer selected ${selectedDecision}`,
-              analyst_id: 'Sreesh K Suresh (Surveillance)',
-            }),
+            },
           });
-          if (!res.ok) {
-            const err = await res.json();
-            throw new Error(err.detail || `HTTP ${res.status}`);
-          }
           submitBtn.innerHTML = `<span>✓ Disposition Committed</span>`;
           setTimeout(() => loadCustomer(), 1200);
         } catch (err) {
