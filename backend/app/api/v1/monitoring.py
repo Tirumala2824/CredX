@@ -34,12 +34,15 @@ from app.schemas.monitoring import (
     NoteCreate,
 )
 from app.services.auth import authenticate_access
+from app.services.correlation import correlate
 from app.services.portfolio_view import (
     OPEN_CASE_STATUSES,
     OPEN_INTERVENTION_STATUSES,
     Filters,
     compact,
+    customer_row,
     facilities_for,
+    invalidate_tier_summary,
     portfolio_rows,
     products_for,
     segment_of,
@@ -156,8 +159,8 @@ def _open_case(db: Session, cust: Customer) -> InvestigationCase | None:
 
 
 def _analysis(db: Session, cust: Customer, case: InvestigationCase | None = None) -> dict | None:
-    """Tiers are portfolio-relative, so the customer is analysed within the portfolio."""
-    return next((r for r in portfolio_rows(db) if r["internal_id"] == cust.id), None)
+    """Analyse one customer using cached portfolio tier boundaries."""
+    return customer_row(db, cust, case=case)
 
 
 def _filters(product, segment, portfolio, period) -> Filters:
@@ -175,10 +178,12 @@ def rebuild(customer_id: str | None = Query(default=None), db: Session = Depends
 @router.get("/monitoring/customer/{customer_id}/trend")
 def customer_trend(customer_id: str, db: Session = Depends(get_db)):
     cust = _customer(db, customer_id)
-    a = _analysis(db, cust)
-    if not a:
+    history = load_history(db, [cust.id]).get(cust.id)
+    if not history:
         raise HTTPException(status_code=404, detail="No risk history for this customer; run an assessment")
-    return {"customer_id": customer_id, "trend": a["trend"], "correlation": a["correlation"], "history": a["history"]}
+    trend = analyse_trend(history)
+    correlation = correlate(history, trend)
+    return {"customer_id": customer_id, "trend": trend, "correlation": correlation, "history": history}
 
 
 # ── Prioritisation ───────────────────────────────────────────────────────
@@ -306,7 +311,7 @@ def workspace(customer_id: str, db: Session = Depends(get_db)):
         "customer": {
             "customer_id": cust.customer_id, "customer_type": cust.customer_type,
             "employment_category": cust.employment_category, "portfolio": cust.portfolio_segment,
-            "segment": segment_of(cust), "products": sorted(products_for(db).get(cust.id, set())),
+            "segment": segment_of(cust), "products": sorted(products_for(db, [cust.id]).get(cust.id, set())),
         },
         "facilities": facilities_for(db, [cust.id]).get(cust.id, []),
         "loans": [{"loan_id": l.loan_id, "product_type": l.product_type, "sanctioned_amount": l.sanctioned_amount,
@@ -544,6 +549,7 @@ def classify_event(repayment_id: str, body: EventClassificationCreate, request: 
          f"{after if after is not None else '–'}", actor, case.id if case else None,
          meta={"score_before": before, "score_after": after})
     db.commit()
+    invalidate_tier_summary(db)
     return {"repayment_id": rec.id, "classification": body.classification,
             "excluded_from_scoring": bool(ec.excluded_from_scoring), "score_before": before, "score_after": after}
 
@@ -564,6 +570,7 @@ def remove_event_classification(repayment_id: str, request: Request, credentials
     _log(db, cust.id, "recalculation", f"Event classification removed; risk reassessed: {before} → {after}", who,
          case.id if case else None, meta={"repayment_id": repayment_id, "score_before": before, "score_after": after})
     db.commit()
+    invalidate_tier_summary(db)
     return {"repayment_id": repayment_id, "score_before": before, "score_after": after}
 
 

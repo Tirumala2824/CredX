@@ -16,6 +16,7 @@ acts on an account: customer-impacting actions need a second user's approval.
 from __future__ import annotations
 
 import json
+from functools import lru_cache
 from pathlib import Path
 
 PLAYBOOK = {
@@ -49,6 +50,7 @@ SCENARIO_LABELS = {
 URGENCY = {"P1": 0, "P2": 1, "P3": 2, "P4": 3}
 
 
+@lru_cache(maxsize=1)
 def _cashflow_base_rate() -> float | None:
     try:
         p = Path(__file__).resolve().parents[3] / "core" / "models" / "saved" / "cashflow_model.metrics.json"
