@@ -1,0 +1,57 @@
+name: Job Tracker Scheduler CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'job_tracker/**'
+      - '.github/workflows/job-tracker-ci.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'job_tracker/**'
+      - '.github/workflows/job-tracker-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-smoke:
+    name: Lint, unit/E2E tests, and container smoke check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install job_tracker and dev dependencies
+        working-directory: job_tracker
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+
+      - name: Run ruff lint and format checks
+        working-directory: job_tracker
+        run: |
+          ruff check src tests scripts
+          ruff format --check src tests scripts
+
+      - name: Run pytest suite
+        working-directory: job_tracker
+        run: pytest -q
+
+      - name: Build versioned container image
+        run: |
+          docker build \
+            --build-arg APP_VERSION=${{ github.sha }} \
+            -t job-tracker-scheduler:${{ github.sha }} \
+            job_tracker
+
+      - name: Run container smoke test
+        run: python3 job_tracker/scripts/smoke_container.py job-tracker-scheduler:${{ github.sha }}
