@@ -21,9 +21,12 @@ export async function ewsFetch<T = any>(path: string, opts: { method?: string; b
   const headers: Record<string, string> = { Accept: 'application/json' };
   const token = api.getAccessToken();
   if (token) headers['Authorization'] = `Bearer ${token}`;
-  if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
+  const isFormData = typeof FormData !== 'undefined' && opts.body instanceof FormData;
+  if (opts.body !== undefined && !isFormData) headers['Content-Type'] = 'application/json';
+  const body: BodyInit | undefined =
+    opts.body === undefined ? undefined : isFormData ? (opts.body as FormData) : JSON.stringify(opts.body);
   let res = await fetch(`${EWS}${path}${qs === '?' ? '' : qs}`, {
-    method: opts.method || 'GET', headers, body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+    method: opts.method || 'GET', headers, body,
   });
   if (res.status === 401 && token) {
     // Access tokens are short-lived: refresh once and retry.
@@ -31,7 +34,7 @@ export async function ewsFetch<T = any>(path: string, opts: { method?: string; b
     if (fresh) {
       headers['Authorization'] = `Bearer ${fresh.access_token}`;
       res = await fetch(`${EWS}${path}${qs === '?' ? '' : qs}`, {
-        method: opts.method || 'GET', headers, body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+        method: opts.method || 'GET', headers, body,
       });
     }
   }

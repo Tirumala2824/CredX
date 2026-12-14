@@ -197,7 +197,8 @@ import ScoreMethodology from "../components/dashboard/ScoreMethodology.astro";
 </Layout>
 
 <script>
-  const API = '/api/v1/ews';
+  import { ewsFetch } from '../lib/ews';
+
   let allItems = [];
   let currentRiskFilter = '';
   let searchQuery = '';
@@ -311,18 +312,15 @@ import ScoreMethodology from "../components/dashboard/ScoreMethodology.astro";
     const product = (document.getElementById('filterProduct') as HTMLSelectElement)?.value || '';
     const minScore = (document.getElementById('filterScore') as HTMLInputElement)?.value || '0';
 
-    let url = `${API}/watchlist?min_score=${minScore}&limit=100`;
-    if (currentRiskFilter) {
-      url += `&risk_level=${encodeURIComponent(currentRiskFilter)}`;
-    }
-    if (product) {
-      url += `&product_type=${encodeURIComponent(product)}`;
-    }
-
     try {
-      const res = await fetch(url);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
+      const data = await ewsFetch('/watchlist', {
+        query: {
+          min_score: minScore,
+          limit: 100,
+          risk_level: currentRiskFilter || undefined,
+          product_type: product || undefined,
+        },
+      });
       allItems = data.items || [];
 
       // Update KPIs only on unfiltered baseline if not yet set
