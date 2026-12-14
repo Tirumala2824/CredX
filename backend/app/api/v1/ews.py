@@ -37,6 +37,7 @@ from app.schemas.ews import (
     WatchlistResponse,
 )
 from app.services.explainability import explain_assessment
+from app.services.portfolio_view import invalidate_tier_summary
 from app.services.risk_history import rebuild_history
 from app.services.scoring import INSUFFICIENT_DATA, load_frames, score_frames
 
@@ -108,6 +109,7 @@ def upload_data(
     loaded = _insert_records(db, df, data_type)
     upload.record_count = loaded
     db.commit()
+    invalidate_tier_summary(db)
 
     return DataUploadResponse(
         upload_id=upload.id,
