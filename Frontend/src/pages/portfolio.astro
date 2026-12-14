@@ -40,6 +40,7 @@ import OfficerProfileHeader from "../components/dashboard/OfficerProfileHeader.a
 <script>
   import { ewsFetch, esc, inr, levelBadge, trendBadge, tierBadge, dpdBadge, statusBadge, title, stackedBuckets,
            lineChart, bindTooltips, BUCKETS, toast } from '../lib/ews';
+  import { bindClickableRows } from '../lib/a11y';
 
   const form = document.getElementById('filters') as HTMLFormElement;
   const content = document.getElementById('content')!;
@@ -151,8 +152,8 @@ import OfficerProfileHeader from "../components/dashboard/OfficerProfileHeader.a
         <div class="dossier-panel mon-panel">
           <div class="panel-header-row"><div class="panel-title-group"><span class="panel-eyebrow">Risk trend</span><h3>Customers with worsening scores</h3></div></div>
           ${d.worsening.length ? `<div class="table-wrap"><table class="mon-table"><thead><tr><th>Customer</th><th>Trend (3m)</th><th>Level</th><th class="num">Exposure</th><th>Priority</th></tr></thead><tbody>
-            ${d.worsening.map((i: any) => `<tr class="clickable" data-href="/workspace/${encodeURIComponent(i.customer_id)}">
-              <td><span class="cid">${esc(i.customer_id)}</span><span class="sub">${esc(i.segment)}</span></td>
+            ${d.worsening.map((i: any) => `<tr class="clickable">
+              <td><a class="cid row-link" href="/workspace/${encodeURIComponent(i.customer_id)}">${esc(i.customer_id)}</a><span class="sub">${esc(i.segment)}</span></td>
               <td>${trendBadge(i.trend, i.delta_3m)}</td><td>${levelBadge(i.warning_level)}</td>
               <td class="num">${inr(i.outstanding)}</td><td>${tierBadge(i.tier, i.tier_label)}</td></tr>`).join('')}
           </tbody></table></div>` : '<p class="muted-note">No customer is deteriorating in this selection.</p>'}
@@ -161,8 +162,8 @@ import OfficerProfileHeader from "../components/dashboard/OfficerProfileHeader.a
           <div class="panel-header-row"><div class="panel-title-group"><span class="panel-eyebrow">Actions</span><h3>Outstanding interventions</h3></div>
             <a href="/interventions" class="btn btn-glass btn-sm">All interventions →</a></div>
           ${d.interventions.length ? `<div class="table-wrap"><table class="mon-table"><thead><tr><th>Ref</th><th>Customer</th><th>Action</th><th>Status</th><th>Due</th></tr></thead><tbody>
-            ${d.interventions.map((i: any) => `<tr class="clickable" data-href="/workspace/${encodeURIComponent(i.customer_id)}">
-              <td class="mono">${esc(i.reference)}</td><td class="cid">${esc(i.customer_id)}</td>
+            ${d.interventions.map((i: any) => `<tr class="clickable">
+              <td class="mono">${esc(i.reference)}</td><td><a class="cid row-link" href="/workspace/${encodeURIComponent(i.customer_id)}">${esc(i.customer_id)}</a></td>
               <td>${esc(i.scenario_label)}<span class="sub">${esc(i.owner)}</span></td><td>${statusBadge(i.status)}</td>
               <td class="mono" style="${i.overdue ? 'color:#FCA5A5' : ''}">${esc(i.target_date)}${i.overdue ? ' · overdue' : ''}</td></tr>`).join('')}
           </tbody></table></div>` : '<p class="muted-note">No open interventions. Accept a recommendation in a customer workspace to create one.</p>'}
@@ -178,7 +179,7 @@ import OfficerProfileHeader from "../components/dashboard/OfficerProfileHeader.a
           </div>`).join('')}
       </div>`;
 
-    content.querySelectorAll<HTMLElement>('tr[data-href]').forEach((tr) => tr.addEventListener('click', () => { window.location.href = tr.dataset.href!; }));
+    bindClickableRows(content);
     bindTooltips(content);
   }
 

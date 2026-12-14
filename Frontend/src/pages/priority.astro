@@ -67,6 +67,7 @@ import OfficerProfileHeader from "../components/dashboard/OfficerProfileHeader.a
 
 <script>
   import { ewsFetch, esc, inr, pct, levelBadge, trendBadge, tierBadge, dpdBadge, statusBadge, title } from '../lib/ews';
+  import { bindClickableRows } from '../lib/a11y';
 
   const form = document.getElementById('filters') as HTMLFormElement;
   let loadedOptions = false;
@@ -113,9 +114,9 @@ import OfficerProfileHeader from "../components/dashboard/OfficerProfileHeader.a
     table.innerHTML = `<table class="mon-table"><thead><tr>
       <th>#</th><th>Customer</th><th>Priority</th><th>Warning level</th><th class="num">Probability</th>
       <th class="num">Exposure (EAD)</th><th class="num">Expected loss</th><th>Delinquency</th><th>Trend (3m)</th><th>Recommended next step</th><th>Case</th></tr></thead>
-      <tbody>${d.items.map((i: any, n: number) => `<tr class="clickable" data-href="/workspace/${encodeURIComponent(i.customer_id)}">
+      <tbody>${d.items.map((i: any, n: number) => `<tr class="clickable">
         <td class="mono">${n + 1}</td>
-        <td><span class="cid">${esc(i.customer_id)}</span><span class="sub">${esc(i.segment)} · ${esc(i.portfolio.replace(/_/g, ' '))}</span></td>
+        <td><a class="cid row-link" href="/workspace/${encodeURIComponent(i.customer_id)}">${esc(i.customer_id)}</a><span class="sub">${esc(i.segment)} · ${esc(i.portfolio.replace(/_/g, ' '))}</span></td>
         <td>${tierBadge(i.tier, i.tier_label)}</td>
         <td>${levelBadge(i.warning_level)} <span class="mono" title="Model score${i.correlation_uplift > 0 ? ' raised by correlated signals' : ''}">${i.effective_score.toFixed(1)}</span>
           ${i.correlation_uplift > 0 ? `<span class="sub" style="text-transform:none;">model ${i.warning_score.toFixed(1)} +${i.correlation_uplift.toFixed(1)} correlated</span>` : ''}</td>
@@ -127,7 +128,7 @@ import OfficerProfileHeader from "../components/dashboard/OfficerProfileHeader.a
         <td style="max-width:260px;font-size:0.76rem;">${esc(i.top_recommendation || 'Continue monitoring')}${i.recommendation_count > 1 ? `<span class="sub" style="text-transform:none;">+${i.recommendation_count - 1} more</span>` : ''}</td>
         <td>${i.case ? statusBadge(i.case.status) : '<span class="muted-note">–</span>'}${i.open_interventions ? `<span class="sub" style="text-transform:none;">${i.open_interventions} open action(s)</span>` : ''}</td>
       </tr>`).join('')}</tbody></table>`;
-    table.querySelectorAll<HTMLElement>('tr[data-href]').forEach((tr) => tr.addEventListener('click', () => { window.location.href = tr.dataset.href!; }));
+    bindClickableRows(table);
   }
 
   form.addEventListener('change', load);

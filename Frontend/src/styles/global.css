@@ -39,7 +39,6 @@ a {
 button {
 	background: none;
 	border: none;
-	outline: none;
 	cursor: pointer;
 	font-family: inherit;
 	color: inherit;
@@ -49,9 +48,13 @@ input,
 select,
 textarea {
 	font-family: inherit;
-	outline: none;
 	border: none;
 	color: inherit;
+}
+
+:focus-visible {
+	outline: 2px solid var(--gold-500);
+	outline-offset: 2px;
 }
 
 ::selection {

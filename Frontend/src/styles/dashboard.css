@@ -795,12 +795,23 @@
   cursor: pointer;
   transition: all 0.22s ease;
   user-select: none;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: inherit;
 }
 
 .spectrum-cat-card:hover {
   background: rgba(255, 255, 255, 0.05);
   border-color: rgba(255, 255, 255, 0.15);
   transform: translateY(-2px);
+}
+
+.spectrum-cat-card:focus-visible {
+  outline: 2px solid var(--gold-500);
+  outline-offset: 3px;
+  border-color: var(--gold-500);
+  background: rgba(245, 197, 24, 0.06);
 }
 
 .spectrum-cat-card.active-filter {
@@ -945,11 +956,15 @@
 }
 
 .table-search-input:focus {
-  outline: none;
   border-color: var(--gold-500);
   background: rgba(255, 255, 255, 0.06);
   box-shadow: 0 0 12px rgba(245, 197, 24, 0.15);
   width: 240px;
+}
+
+.table-search-input:focus-visible {
+  outline: 2px solid var(--gold-500);
+  outline-offset: 2px;
 }
 
 .filter-pills-group {
@@ -1284,13 +1299,21 @@
 
 .form-select:focus,
 .form-input:focus {
-  outline: none;
   border-color: var(--gold-500);
   background: rgba(255, 255, 255, 0.07);
   box-shadow: 0 0 12px rgba(245, 197, 24, 0.15);
 }
 
+.form-select:focus-visible,
+.form-input:focus-visible {
+  outline: 2px solid var(--gold-500);
+  outline-offset: 2px;
+}
+
 .upload-zone {
+  display: block;
+  position: relative;
+  margin-top: 0.5rem;
   border: 2px dashed rgba(245, 197, 24, 0.35);
   border-radius: var(--radius-xl);
   padding: 3.5rem 2rem;
@@ -1307,6 +1330,13 @@
   background: rgba(245, 197, 24, 0.04);
   transform: translateY(-2px);
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+}
+
+.upload-zone:focus-within {
+  outline: 2px solid var(--gold-500);
+  outline-offset: 4px;
+  border-color: var(--gold-500);
+  background: rgba(245, 197, 24, 0.04);
 }
 
 .upload-zone-icon {
@@ -1327,6 +1357,26 @@
   color: var(--white-40);
   font-size: 0.8rem;
   margin-top: 0.5rem;
+}
+
+.upload-zone-browse {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 1.25rem;
+  padding: 0.5rem 1.25rem;
+  border: 1px solid var(--gold-500);
+  border-radius: var(--radius-md);
+  color: var(--gold-400);
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.upload-zone:hover .upload-zone-browse,
+.upload-zone:focus-within .upload-zone-browse {
+  background: rgba(245, 197, 24, 0.12);
+  color: var(--gold-300);
 }
 
 /* ── 10. Institutional Customer Risk Dossier ───────────────────────────── */
@@ -2214,7 +2264,6 @@
 }
 
 .triage-textarea:focus {
-  outline: none;
   border-color: var(--gold-500);
   box-shadow: 0 0 16px rgba(245, 197, 24, 0.2);
   background: rgba(0, 0, 0, 0.5);
@@ -2442,7 +2491,6 @@
   font-size: 0.85rem;
   font-weight: 500;
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  outline: none;
   -webkit-appearance: none;
   -moz-appearance: none;
   appearance: none;
@@ -2485,7 +2533,6 @@
   height: 6px;
   background: rgba(255, 255, 255, 0.1);
   border-radius: var(--radius-full);
-  outline: none;
   transition: all 0.2s ease;
   accent-color: var(--gold-500);
   cursor: pointer;
