@@ -88,4 +88,12 @@
 	--ease-fast: 160ms cubic-bezier(0.16, 1, 0.3, 1);
 	--ease-base: 260ms cubic-bezier(0.16, 1, 0.3, 1);
 	--ease-slow: 450ms cubic-bezier(0.16, 1, 0.3, 1);
+
+	/* Focus Indicators (WCAG 2.2 Dual-Ring System) */
+	--focus-ring-color: var(--gold-400);
+	--focus-ring-inner: var(--black-950);
+	--focus-ring-width: 2px;
+	--focus-ring-offset: 2px;
+	--focus-ring-shadow: 0 0 0 var(--focus-ring-offset) var(--focus-ring-inner);
+	--focus-scroll-margin: 5.5rem;
 }
