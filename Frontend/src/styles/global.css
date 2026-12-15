@@ -39,7 +39,6 @@ a {
 button {
 	background: none;
 	border: none;
-	outline: none;
 	cursor: pointer;
 	font-family: inherit;
 	color: inherit;
@@ -49,9 +48,51 @@ input,
 select,
 textarea {
 	font-family: inherit;
-	outline: none;
 	border: none;
 	color: inherit;
+}
+
+/* Global Dual-Ring Keyboard Focus System (WCAG 2.2 SC 2.4.7, 1.4.11, 2.4.11, 2.4.13) */
+:focus:not(:focus-visible) {
+	outline: none;
+}
+
+:focus-visible,
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible,
+[tabindex]:not([tabindex="-1"]):focus-visible {
+	outline: var(--focus-ring-width) solid var(--focus-ring-color);
+	outline-offset: var(--focus-ring-offset);
+	box-shadow: var(--focus-ring-shadow);
+}
+
+a,
+button,
+input,
+select,
+textarea,
+summary,
+[tabindex]:not([tabindex="-1"]),
+section[id] {
+	scroll-margin-top: var(--focus-scroll-margin);
+}
+
+@media (forced-colors: active) {
+	:focus-visible,
+	a:focus-visible,
+	button:focus-visible,
+	input:focus-visible,
+	select:focus-visible,
+	textarea:focus-visible,
+	summary:focus-visible,
+	[tabindex]:not([tabindex="-1"]):focus-visible {
+		outline: var(--focus-ring-width) solid transparent;
+		outline-offset: var(--focus-ring-offset);
+	}
 }
 
 ::selection {

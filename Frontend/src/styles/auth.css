@@ -514,6 +514,12 @@
 	box-shadow: 0 0 0 3px rgba(245, 197, 24, 0.2);
 }
 
+.text-input:focus-visible {
+	outline: var(--focus-ring-width) solid var(--focus-ring-color);
+	outline-offset: var(--focus-ring-offset);
+	box-shadow: var(--focus-ring-shadow), 0 0 0 3px rgba(245, 197, 24, 0.2);
+}
+
 .field-wrapper:has(.text-input:focus) .field-icon {
 	color: var(--gold-500);
 }
@@ -577,6 +583,25 @@
 	opacity: 0;
 	width: 0;
 	height: 0;
+}
+
+.custom-checkbox-container input:focus-visible {
+	outline: none;
+	box-shadow: none;
+}
+
+.custom-checkbox-container input:focus-visible + .checkbox-visual {
+	outline: var(--focus-ring-width) solid var(--focus-ring-color);
+	outline-offset: var(--focus-ring-offset);
+	box-shadow: var(--focus-ring-shadow);
+	border-color: var(--focus-ring-color);
+}
+
+@media (forced-colors: active) {
+	.custom-checkbox-container input:focus-visible + .checkbox-visual {
+		outline: var(--focus-ring-width) solid transparent;
+		outline-offset: var(--focus-ring-offset);
+	}
 }
 
 .checkbox-visual {
@@ -657,6 +682,12 @@
 
 .primary-btn:active {
 	transform: translateY(0);
+}
+
+.primary-btn:focus-visible {
+	outline: var(--focus-ring-width) solid var(--focus-ring-color);
+	outline-offset: var(--focus-ring-offset);
+	box-shadow: var(--focus-ring-shadow), var(--shadow-gold);
 }
 
 .btn-arrow-icon {

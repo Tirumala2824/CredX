@@ -262,6 +262,12 @@
   transform: translateY(-2px);
 }
 
+.btn-gold:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+  box-shadow: var(--focus-ring-shadow), 0 4px 20px rgba(245, 197, 24, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
 .btn-gold:disabled,
 .btn-gold.is-running {
   opacity: 0.75;
@@ -945,11 +951,16 @@
 }
 
 .table-search-input:focus {
-  outline: none;
   border-color: var(--gold-500);
   background: rgba(255, 255, 255, 0.06);
   box-shadow: 0 0 12px rgba(245, 197, 24, 0.15);
   width: 240px;
+}
+
+.table-search-input:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+  box-shadow: var(--focus-ring-shadow), 0 0 12px rgba(245, 197, 24, 0.15);
 }
 
 .filter-pills-group {
@@ -1284,7 +1295,6 @@
 
 .form-select:focus,
 .form-input:focus {
-  outline: none;
   border-color: var(--gold-500);
   background: rgba(255, 255, 255, 0.07);
   box-shadow: 0 0 12px rgba(245, 197, 24, 0.15);
@@ -2214,10 +2224,15 @@
 }
 
 .triage-textarea:focus {
-  outline: none;
   border-color: var(--gold-500);
   box-shadow: 0 0 16px rgba(245, 197, 24, 0.2);
   background: rgba(0, 0, 0, 0.5);
+}
+
+.triage-textarea:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+  box-shadow: var(--focus-ring-shadow), 0 0 16px rgba(245, 197, 24, 0.2);
 }
 
 .triage-actions-bar {
@@ -2442,7 +2457,6 @@
   font-size: 0.85rem;
   font-weight: 500;
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  outline: none;
   -webkit-appearance: none;
   -moz-appearance: none;
   appearance: none;
@@ -2477,6 +2491,13 @@
   background-color: #181818;
 }
 
+.form-select:focus-visible,
+.form-input:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+  box-shadow: var(--focus-ring-shadow), 0 0 16px rgba(245, 197, 24, 0.25);
+}
+
 /* Custom Range Slider */
 .form-range {
   -webkit-appearance: none;
@@ -2485,10 +2506,15 @@
   height: 6px;
   background: rgba(255, 255, 255, 0.1);
   border-radius: var(--radius-full);
-  outline: none;
   transition: all 0.2s ease;
   accent-color: var(--gold-500);
   cursor: pointer;
+}
+
+.form-range:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+  box-shadow: var(--focus-ring-shadow);
 }
 
 .form-range::-webkit-slider-thumb {
@@ -2504,9 +2530,42 @@
   transition: all 0.2s ease;
 }
 
+.form-range::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--gold-500);
+  cursor: pointer;
+  border: 2px solid #000;
+  box-shadow: 0 0 10px rgba(245, 197, 24, 0.7);
+  transition: all 0.2s ease;
+}
+
 .form-range::-webkit-slider-thumb:hover {
   transform: scale(1.2);
   box-shadow: 0 0 16px rgba(245, 197, 24, 0.9);
+}
+
+.form-range::-moz-range-thumb:hover {
+  transform: scale(1.2);
+  box-shadow: 0 0 16px rgba(245, 197, 24, 0.9);
+}
+
+.form-range:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 2px var(--focus-ring-inner), 0 0 0 4px var(--focus-ring-color);
+  transform: scale(1.15);
+}
+
+.form-range:focus-visible::-moz-range-thumb {
+  box-shadow: 0 0 0 2px var(--focus-ring-inner), 0 0 0 4px var(--focus-ring-color);
+  transform: scale(1.15);
+}
+
+@media (forced-colors: active) {
+  .form-range:focus-visible {
+    outline: var(--focus-ring-width) solid transparent;
+    outline-offset: var(--focus-ring-offset);
+  }
 }
 
 /* ── Watchlist Filter Console & Metrics ────────────────────────────────── */

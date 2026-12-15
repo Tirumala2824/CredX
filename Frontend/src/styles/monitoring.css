@@ -159,8 +159,8 @@
 .ws-score { text-align: right; }
 .ws-score .val { font-family: var(--font-display); font-size: 2.2rem; font-weight: 800; color: var(--white); line-height: 1; }
 .ws-score .lbl { font-size: 0.72rem; color: var(--white-40); }
-.ws-tabs { display: flex; gap: 0.25rem; border-bottom: 1px solid var(--border-subtle); margin-bottom: 1.1rem; overflow-x: auto; }
-.ws-tab { background: none; border: 0; color: var(--white-60); padding: 0.6rem 0.9rem; font: inherit; font-size: 0.82rem; cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; }
+.ws-tabs { display: flex; gap: 0.25rem; border-bottom: 1px solid var(--border-subtle); margin-bottom: 1.1rem; padding: 4px 4px 0; overflow-x: auto; }
+.ws-tab { background: none; border: 0; color: var(--white-60); padding: 0.6rem 0.9rem; font: inherit; font-size: 0.82rem; cursor: pointer; border-bottom: 2px solid transparent; border-radius: var(--radius-xs) var(--radius-xs) 0 0; white-space: nowrap; }
 .ws-tab.active { color: var(--gold-300); border-bottom-color: var(--gold-400); }
 .ws-pane[hidden] { display: none; }
 .family-card { border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 0.85rem 1rem; }
