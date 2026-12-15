@@ -22,6 +22,7 @@ const { id } = Astro.params;
 <script>
   import { ewsFetch, esc, inr, pct, levelBadge, trendBadge, tierBadge, dpdBadge, statusBadge, title, fmtDate,
            fmtDateTime, lineChart, bindTooltips, toast, actorName } from '../../lib/ews';
+  import { initTablist } from '../../lib/a11y';
 
   const cid = (document.querySelector('main') as HTMLElement).dataset.customer!;
   const root = document.getElementById('ws')!;
@@ -68,17 +69,24 @@ const { id } = Astro.params;
         </div>
       </div>
       ${a ? '' : '<div class="dossier-panel empty-msg">No risk history yet: run an assessment on the Portfolio Monitor.</div>'}
-      <div class="ws-tabs" role="tablist">${tabs.map(([k, l]) => `<button class="ws-tab ${k === activeTab ? 'active' : ''}" data-tab="${k}" role="tab">${l}</button>`).join('')}</div>
-      <section class="ws-pane" data-pane="overview" ${activeTab !== 'overview' ? 'hidden' : ''}>${a ? overview() : ''}</section>
-      <section class="ws-pane" data-pane="trend" ${activeTab !== 'trend' ? 'hidden' : ''}>${a ? trendPane() : ''}</section>
-      <section class="ws-pane" data-pane="events" ${activeTab !== 'events' ? 'hidden' : ''}>${eventsPane()}</section>
-      <section class="ws-pane" data-pane="case" ${activeTab !== 'case' ? 'hidden' : ''}>${casePane()}</section>
-      <section class="ws-pane" data-pane="interventions" ${activeTab !== 'interventions' ? 'hidden' : ''}>${ivPane()}</section>`;
-    root.querySelectorAll<HTMLButtonElement>('.ws-tab').forEach((b) => b.addEventListener('click', () => {
-      activeTab = b.dataset.tab!;
-      root.querySelectorAll('.ws-tab').forEach((x) => x.classList.toggle('active', x === b));
-      root.querySelectorAll<HTMLElement>('.ws-pane').forEach((x) => { x.hidden = x.dataset.pane !== activeTab; });
-    }));
+      <div class="ws-tabs" role="tablist" aria-label="Investigation sections">${tabs.map(([k, l]) => `<button type="button" id="ws-tab-${k}" class="ws-tab ${k === activeTab ? 'active' : ''}" data-tab="${k}" role="tab" aria-selected="${k === activeTab ? 'true' : 'false'}" aria-controls="ws-panel-${k}" tabindex="${k === activeTab ? '0' : '-1'}">${l}</button>`).join('')}</div>
+      <section id="ws-panel-overview" class="ws-pane" data-pane="overview" role="tabpanel" aria-labelledby="ws-tab-overview" ${activeTab !== 'overview' ? 'hidden' : ''}>${a ? overview() : ''}</section>
+      <section id="ws-panel-trend" class="ws-pane" data-pane="trend" role="tabpanel" aria-labelledby="ws-tab-trend" ${activeTab !== 'trend' ? 'hidden' : ''}>${a ? trendPane() : ''}</section>
+      <section id="ws-panel-events" class="ws-pane" data-pane="events" role="tabpanel" aria-labelledby="ws-tab-events" ${activeTab !== 'events' ? 'hidden' : ''}>${eventsPane()}</section>
+      <section id="ws-panel-case" class="ws-pane" data-pane="case" role="tabpanel" aria-labelledby="ws-tab-case" ${activeTab !== 'case' ? 'hidden' : ''}>${casePane()}</section>
+      <section id="ws-panel-interventions" class="ws-pane" data-pane="interventions" role="tabpanel" aria-labelledby="ws-tab-interventions" ${activeTab !== 'interventions' ? 'hidden' : ''}>${ivPane()}</section>`;
+    const tablist = root.querySelector<HTMLElement>('.ws-tabs');
+    if (tablist) {
+      initTablist({
+        tablist,
+        panels: Array.from(root.querySelectorAll<HTMLElement>('.ws-pane')),
+        initialTab: activeTab,
+        idPrefix: 'ws',
+        onSelect: (tab) => {
+          activeTab = tab;
+        },
+      });
+    }
     bind();
     bindTooltips(root);
   }

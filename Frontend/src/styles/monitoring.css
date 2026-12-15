@@ -100,11 +100,15 @@
 .mon-table td { padding: 0.6rem; border-bottom: 1px solid var(--white-05); color: var(--white-90); vertical-align: middle; }
 .mon-table tbody tr { cursor: default; }
 .mon-table tbody tr.clickable { cursor: pointer; }
-.mon-table tbody tr.clickable:hover { background: var(--white-03); }
+.mon-table tbody tr.clickable:hover,
+.mon-table tbody tr.clickable:focus-within { background: var(--white-03); }
 .mon-table .num { text-align: right; font-family: var(--font-mono); white-space: nowrap; }
 .mon-table th.sortable { cursor: pointer; user-select: none; }
 .mon-table th.sortable.active { color: var(--gold-400); }
 .mon-table .cid { font-family: var(--font-mono); font-weight: 700; color: var(--gold-300); }
+.mon-table a.cid { display: inline-block; border-radius: var(--radius-xs); }
+.mon-table a.cid:hover { text-decoration: underline; text-underline-offset: 3px; }
+.mon-table a.cid:focus-visible { outline: 2px solid var(--gold-500); outline-offset: 2px; text-decoration: underline; text-underline-offset: 3px; }
 .mon-table .sub { display: block; font-size: 0.7rem; color: var(--white-40); text-transform: capitalize; }
 .table-wrap { overflow-x: auto; }
 .spark { color: var(--gold-400); }
@@ -141,11 +145,13 @@
 .split-list { list-style: none; padding: 0; margin: 0.6rem 0 0; display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.78rem; }
 .split-list a { display: flex; justify-content: space-between; gap: 0.5rem; padding: 0.35rem 0.5rem; border-radius: 6px; color: var(--white-90); text-decoration: none; }
 .split-list a:hover { background: var(--white-05); }
+.split-list a:focus-visible { outline: 2px solid var(--gold-500); outline-offset: 2px; background: var(--white-05); }
 
 /* Quadrant matrix */
 .quad-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
 .quad { border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 0.8rem 0.95rem; cursor: pointer; text-align: left; background: transparent; color: inherit; font: inherit; }
 .quad:hover, .quad.active { border-color: var(--gold-500); background: rgba(245, 197, 24, 0.05); }
+.quad:focus-visible { outline: 2px solid var(--gold-500); outline-offset: 2px; border-color: var(--gold-500); }
 .quad .q-title { font-weight: 700; color: var(--white); font-size: 0.85rem; }
 .quad .q-desc { font-size: 0.7rem; color: var(--white-40); }
 .quad .q-stats { font-family: var(--font-mono); font-size: 0.76rem; color: var(--white-75); margin-top: 0.35rem; }
@@ -162,6 +168,7 @@
 .ws-tabs { display: flex; gap: 0.25rem; border-bottom: 1px solid var(--border-subtle); margin-bottom: 1.1rem; padding: 4px 4px 0; overflow-x: auto; }
 .ws-tab { background: none; border: 0; color: var(--white-60); padding: 0.6rem 0.9rem; font: inherit; font-size: 0.82rem; cursor: pointer; border-bottom: 2px solid transparent; border-radius: var(--radius-xs) var(--radius-xs) 0 0; white-space: nowrap; }
 .ws-tab.active { color: var(--gold-300); border-bottom-color: var(--gold-400); }
+.ws-tab:focus-visible { outline: 2px solid var(--gold-500); outline-offset: -2px; color: var(--white); }
 .ws-pane[hidden] { display: none; }
 .family-card { border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 0.85rem 1rem; }
 .family-card.worsening { border-color: rgba(239, 68, 68, 0.4); }

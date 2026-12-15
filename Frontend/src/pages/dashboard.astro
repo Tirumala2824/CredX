@@ -308,7 +308,7 @@ import ScoreMethodology from "../components/dashboard/ScoreMethodology.astro";
         <!-- Interactive Category Cards -->
         <div class="spectrum-cards-grid">
           <!-- Low Card -->
-          <div class="spectrum-cat-card ${activeFilter === 'LOW' ? 'active-filter' : ''}" data-filter="LOW">
+          <button type="button" class="spectrum-cat-card ${activeFilter === 'LOW' ? 'active-filter' : ''}" data-filter="LOW" aria-pressed="${activeFilter === 'LOW' ? 'true' : 'false'}">
             <div class="cat-top">
               <span class="cat-indicator-dot dot-low"></span>
               <span class="cat-name">Low Risk</span>
@@ -318,10 +318,10 @@ import ScoreMethodology from "../components/dashboard/ScoreMethodology.astro";
               <span class="cat-pct">${pctLow}%</span>
             </div>
             <span class="cat-desc">Score &lt; 25 · Safe standing</span>
-          </div>
+          </button>
 
           <!-- Medium Card -->
-          <div class="spectrum-cat-card ${activeFilter === 'MEDIUM' ? 'active-filter' : ''}" data-filter="MEDIUM">
+          <button type="button" class="spectrum-cat-card ${activeFilter === 'MEDIUM' ? 'active-filter' : ''}" data-filter="MEDIUM" aria-pressed="${activeFilter === 'MEDIUM' ? 'true' : 'false'}">
             <div class="cat-top">
               <span class="cat-indicator-dot dot-med"></span>
               <span class="cat-name">Medium Risk</span>
@@ -331,10 +331,10 @@ import ScoreMethodology from "../components/dashboard/ScoreMethodology.astro";
               <span class="cat-pct">${pctMed}%</span>
             </div>
             <span class="cat-desc">Score 25–49 · Watch list</span>
-          </div>
+          </button>
 
           <!-- High Card -->
-          <div class="spectrum-cat-card ${activeFilter === 'HIGH' ? 'active-filter' : ''}" data-filter="HIGH">
+          <button type="button" class="spectrum-cat-card ${activeFilter === 'HIGH' ? 'active-filter' : ''}" data-filter="HIGH" aria-pressed="${activeFilter === 'HIGH' ? 'true' : 'false'}">
             <div class="cat-top">
               <span class="cat-indicator-dot dot-high"></span>
               <span class="cat-name">High Risk</span>
@@ -344,10 +344,10 @@ import ScoreMethodology from "../components/dashboard/ScoreMethodology.astro";
               <span class="cat-pct">${pctHigh}%</span>
             </div>
             <span class="cat-desc">Score 50–69 · Delinquent pattern</span>
-          </div>
+          </button>
 
           <!-- Critical Card -->
-          <div class="spectrum-cat-card ${activeFilter === 'CRITICAL' ? 'active-filter' : ''}" data-filter="CRITICAL">
+          <button type="button" class="spectrum-cat-card ${activeFilter === 'CRITICAL' ? 'active-filter' : ''}" data-filter="CRITICAL" aria-pressed="${activeFilter === 'CRITICAL' ? 'true' : 'false'}">
             <div class="cat-top">
               <span class="cat-indicator-dot dot-crit"></span>
               <span class="cat-name">Critical Risk</span>
@@ -357,7 +357,7 @@ import ScoreMethodology from "../components/dashboard/ScoreMethodology.astro";
               <span class="cat-pct">${pctCrit}%</span>
             </div>
             <span class="cat-desc">Score 70+ · Imminent default</span>
-          </div>
+          </button>
         </div>
       </section>
 
@@ -380,8 +380,8 @@ import ScoreMethodology from "../components/dashboard/ScoreMethodology.astro";
             </div>
 
             <div class="filter-pills-group">
-              <button class="filter-pill ${activeFilter === 'ALL' ? 'active' : ''}" data-filter="ALL">All (${data.top_risky_customers.length})</button>
-              <button class="filter-pill ${activeFilter === 'HIGH_CRIT' ? 'active' : ''}" data-filter="HIGH_CRIT">High & Critical (${highPlusCritical})</button>
+              <button type="button" class="filter-pill ${activeFilter === 'ALL' ? 'active' : ''}" data-filter="ALL" aria-pressed="${activeFilter === 'ALL' ? 'true' : 'false'}">All (${data.top_risky_customers.length})</button>
+              <button type="button" class="filter-pill ${activeFilter === 'HIGH_CRIT' ? 'active' : ''}" data-filter="HIGH_CRIT" aria-pressed="${activeFilter === 'HIGH_CRIT' ? 'true' : 'false'}">High & Critical (${highPlusCritical})</button>
             </div>
           </div>
         </div>
@@ -406,19 +406,22 @@ import ScoreMethodology from "../components/dashboard/ScoreMethodology.astro";
     `;
 
     // Attach listeners to spectrum cards
-    document.querySelectorAll('.spectrum-cat-card').forEach((el) => {
+    container.querySelectorAll<HTMLButtonElement>('.spectrum-cat-card').forEach((el) => {
       el.addEventListener('click', () => {
         const f = el.getAttribute('data-filter') || 'ALL';
         activeFilter = activeFilter === f ? 'ALL' : f;
         renderDashboard(cachedData, container);
+        container.querySelector<HTMLButtonElement>(`.spectrum-cat-card[data-filter="${f}"]`)?.focus();
       });
     });
 
     // Attach listeners to filter pills
-    document.querySelectorAll('.filter-pill').forEach((el) => {
+    container.querySelectorAll<HTMLButtonElement>('.filter-pill').forEach((el) => {
       el.addEventListener('click', () => {
-        activeFilter = el.getAttribute('data-filter') || 'ALL';
+        const f = el.getAttribute('data-filter') || 'ALL';
+        activeFilter = f;
         renderDashboard(cachedData, container);
+        container.querySelector<HTMLButtonElement>(`.filter-pill[data-filter="${f}"]`)?.focus();
       });
     });
 

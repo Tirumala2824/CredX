@@ -40,6 +40,7 @@ import OfficerProfileHeader from "../components/dashboard/OfficerProfileHeader.a
 
 <script>
   import { ewsFetch, esc, statusBadge, tierBadge, title, fmtDate } from '../lib/ews';
+  import { bindClickableRows } from '../lib/a11y';
 
   const form = document.getElementById('filters') as HTMLFormElement;
 
@@ -60,9 +61,9 @@ import OfficerProfileHeader from "../components/dashboard/OfficerProfileHeader.a
     if (!d.items.length) { table.innerHTML = '<div class="empty-msg">No interventions match. Open a customer from the Priority Queue and accept a recommendation.</div>'; return; }
     table.innerHTML = `<table class="mon-table"><thead><tr><th>Ref</th><th>Customer / facility</th><th>Warning</th><th>Recommended intervention</th>
       <th>Owner</th><th>Priority</th><th>Target</th><th>Status</th><th>Outcome / decision</th></tr></thead><tbody>
-      ${d.items.map((i: any) => `<tr class="clickable" data-href="/workspace/${encodeURIComponent(i.customer_id)}">
+      ${d.items.map((i: any) => `<tr class="clickable">
         <td class="mono">${esc(i.reference)}<span class="sub">${fmtDate(i.created_at)}</span></td>
-        <td><span class="cid">${esc(i.customer_id)}</span><span class="sub mono">${esc(i.facility_ref)}</span></td>
+        <td><a class="cid row-link" href="/workspace/${encodeURIComponent(i.customer_id)}">${esc(i.customer_id)}</a><span class="sub mono">${esc(i.facility_ref)}</span></td>
         <td>${esc(i.warning_category)}<span class="sub" style="text-transform:none;">${esc(i.scenario_label)}</span></td>
         <td style="max-width:260px;">${esc(i.recommended_action)}${i.customer_impacting ? '<span class="sub" style="color:#FCD34D;text-transform:none;">Customer-impacting · approval required</span>' : ''}</td>
         <td>${esc(i.owner)}<span class="sub">${esc(title(i.owner_role))}</span></td>
@@ -71,7 +72,7 @@ import OfficerProfileHeader from "../components/dashboard/OfficerProfileHeader.a
         <td>${statusBadge(i.status)}${i.approved_by ? `<span class="sub" style="text-transform:none;">by ${esc(i.approved_by)}</span>` : ''}</td>
         <td style="max-width:240px;font-size:0.74rem;color:var(--white-75);">${esc(i.outcome || i.decision || '–')}</td></tr>`).join('')}
       </tbody></table>`;
-    table.querySelectorAll<HTMLElement>('tr[data-href]').forEach((tr) => tr.addEventListener('click', () => { window.location.href = tr.dataset.href!; }));
+    bindClickableRows(table);
   }
 
   form.addEventListener('change', load);

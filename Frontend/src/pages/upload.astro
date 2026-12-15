@@ -20,7 +20,7 @@ import OfficerProfileHeader from "../components/dashboard/OfficerProfileHeader.a
       </div>
 
       <div class="form-group">
-        <label class="form-label">Data Type</label>
+        <label class="form-label" for="dataType">Data Type</label>
         <select id="dataType" class="form-select" style="max-width:300px">
           <option value="customers">Customer Profiles</option>
           <option value="loans">Loan Facilities</option>
@@ -32,14 +32,15 @@ import OfficerProfileHeader from "../components/dashboard/OfficerProfileHeader.a
 
       <div id="columnHint" class="form-group" style="font-size:0.75rem;color:var(--text-muted);"></div>
 
-      <div id="dropZone" class="upload-zone">
-        <div class="upload-zone-icon">📁</div>
+      <label id="dropZone" for="fileInput" class="upload-zone">
+        <div class="upload-zone-icon" aria-hidden="true">📁</div>
         <div class="upload-zone-text">
-          Drag & drop your file here, or <strong>click to browse</strong>
+          Drag &amp; drop your file here, or <strong>browse from your device</strong>
         </div>
         <div class="upload-zone-hint">Supports CSV, Excel (.xlsx) and JSON</div>
-      </div>
-      <input type="file" id="fileInput" accept=".csv,.xlsx,.xls,.json" style="display:none" />
+        <span class="upload-zone-browse">Browse Files</span>
+        <input type="file" id="fileInput" class="visually-hidden" accept=".csv,.xlsx,.xls,.json" />
+      </label>
 
       <div id="fileInfo" style="margin-top:1rem;font-size:0.8125rem;color:var(--text-secondary);display:none;"></div>
 
@@ -84,7 +85,6 @@ import OfficerProfileHeader from "../components/dashboard/OfficerProfileHeader.a
   typeSelect.addEventListener('change', updateHint);
   updateHint();
 
-  dropZone.addEventListener('click', () => fileInput.click());
   dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
   dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
   dropZone.addEventListener('drop', (e) => {
